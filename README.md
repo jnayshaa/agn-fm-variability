@@ -17,16 +17,16 @@ all tables, and every caveat (source: [`docs/index.html`](docs/index.html), a si
 | 28 classical light-curve features + meta | **0.27** |
 | Chronos-Bolt embedding (general time-series model) + meta | 0.30 |
 | direct DRW likelihood fit (no training) | 0.30 |
+| SELDON RoPE-transformer embedding (SELDON's config, trained by us for 15 min on 10,000 separate simulated AGN) + meta | 0.33 |
 | Astromer2 embedding (pretrained on stars) + meta | 0.35 |
-| TS2Vec embedding (trained by us, self-supervised, on 10,000 separate simulated AGN) + meta | 0.35 |
-| SELDON RoPE-transformer embedding (small version, trained by us for 5 min on the same 10,000 AGN) + meta | 0.37 |
+| TS2Vec embedding (trained by us, self-supervised, on the same 10,000 AGN) + meta | 0.35 |
 | Astromer1ZTF embedding (pretrained on ZTF quasars) + meta | 0.41 |
 | guess the mean | 0.57 |
 
 - Classical features + meta beat every embedding, for τ, SF∞ and M_BH, at every baseline; adding an embedding to them
   changes the error by ≤ 0.01 dex.
 - Which foundation model is used matters more than what it was trained on (quasar pretraining was the worst).
-- SELDON's RoPE transformer (rotary time encoding), trained 5 min on simulated AGN, ties Astromer2 as the best embedding
+- SELDON's RoPE transformer (attention over observation times), trained 15 min on simulated AGN, is the best embedding
   at 3 mo – 5 yr and has the best SF∞ of any embedding, but is still below the classical features.
 - TabPFN is the best regressor (vs XGBoost and Ridge) and needs ~3× fewer labelled AGN.
 - At 3 months – 1 year (single band), no method recovers τ or M_BH usefully.
