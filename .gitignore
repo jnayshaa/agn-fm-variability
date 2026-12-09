@@ -1,0 +1,18 @@
+# machine-specific settings & private notes
+site.sh
+CLAUDE.md
+.claude/
+# large / regenerable data (see README for how to regenerate)
+data/
+embeddings/
+logs/
+results/**/*.parquet
+results/**/chunk*
+# python / editor clutter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.vscode/
+# session notes (mentions cluster account/paths)
+RESEARCH_STATE.md
+models/
