@@ -7,8 +7,8 @@ damped-random-walk (DRW) timescale τ, the variability amplitude SF∞ and the b
 compare with a direct DRW fit and with simple hand-made light-curve features? The key axis is τ_obs / baseline: can
 Rubin's first months or year already measure τ (and hence M_BH)?
 
-**Full results page:** [`docs/index.html`](docs/index.html) (self-contained; download and open in a browser), with
-figures, an interactive results explorer, all tables, and every caveat.
+**Full results page: <https://jnayshaa.github.io/agn-fm-variability/>**: figures, an interactive results explorer,
+all tables, and every caveat (source: [`docs/index.html`](docs/index.html), a single self-contained file that also works offline).
 
 ## Bottom line (log τ_obs on held-out simulated AGN, 10-yr light curves, TabPFN)
 
