@@ -263,6 +263,14 @@ TS2VEC_TAKEAWAY = ("<div class='box'><b>Takeaway.</b> A small (276k-parameter) m
     "The self-supervised objective (tell light curves apart, match overlapping crops) is not aligned with the physics we want; "
     "more training sharpens features that do not carry τ. Shown above: the 30-min model; 5-min model in "
     "<code>predictions_ts2vec_short.parquet</code>.</div>")
+SELDON_TAKEAWAY = ("<div class='box'><b>Takeaway.</b> After only 5 min of training on simulated AGN, SELDON's RoPE encoder "
+    "<b>ties Astromer2 as the best embedding from 3 mo to 5 yr</b> (TabPFN + meta: 0.48 / 0.49 / 0.39 vs Astromer2 0.48 / 0.49 / 0.39) "
+    "and beats TS2Vec there (0.50 / 0.52 / 0.44), with the same training data and time. It has the <b>best SF∞ of any embedding</b> "
+    "(10 yr: 0.10 vs classical 0.09, Astromer2 and TS2Vec 0.11), as expected since it keeps the amplitude. Its 6-number latent alone "
+    "is almost as good for τ (0.48 / 0.50 / 0.39 / 0.38, <code>predictions_seldon_short_z.parquet</code>). It is weaker at 10 yr "
+    "(0.37 vs 0.35 for Astromer2 and TS2Vec, 0.30 Chronos), plausibly because SELDON's rotary angles are set in years for "
+    "months-long supernovae (the fastest rotates once per ~6 yr) and training used ≤256 points while 10-yr test curves have up to 742. "
+    "Still below the classical features at every baseline and for every parameter (M_BH 10 yr: 1.00 vs 0.76).</div>")
 CHRONOS_TAKEAWAY = ("<div class='box'><b>Takeaway.</b> Chronos-Bolt is the <i>best</i> of the three foundation-model embeddings on "
     "long baselines and the <i>worst</i> on short ones. At 10 yr (TabPFN + meta) its RMSE is 0.30 vs 0.35 for Astromer2 and 0.41 for "
     "Astromer1ZTF, and its NMAD (0.24) approaches the classical features (0.21). At 3 months and 1 yr it is close to guessing the mean "
@@ -275,7 +283,8 @@ CHRONOS_TAKEAWAY = ("<div class='box'><b>Takeaway.</b> Chronos-Bolt is the <i>be
 EMODELS = {  # name -> (label, colour for "+meta" bar)
     "astromer2": ("Astromer2", "#9ecae1"), "astromer1ztf": ("Astromer1ZTF", "#fdae6b"),
     "chronos_bolt_seq": ("Chronos-Bolt (seq)", "#c7e9c0"), "chronos_bolt_grid": ("Chronos-Bolt (grid)", "#31a354"),
-    "ts2vec": ("TS2Vec (trained on sim. AGN)", "#e24d8b")}
+    "ts2vec": ("TS2Vec (trained on sim. AGN)", "#e24d8b"),
+    "seldon_short": ("SELDON-RoPE (trained on sim. AGN)", "#ffd45c")}
 cmp_html = ""
 others = {e: AGN / f"results/full/predictions_{e}.parquet" for e in EMODELS if e != "astromer2"}
 others = {e: p for e, p in others.items() if p.exists()}
@@ -314,7 +323,7 @@ if pred is not None and others:
         return img(file_b64(p), cap) if p.exists() else ""
     # ---- "at a glance": one record per (regressor, input, baseline) with split-to-split spread
     COL = {"classical": "#257de0", "astromer2": "#f47230", "astromer1ztf": "#6a4ce2",
-           "chronos_bolt_seq": "#00b894", "chronos_bolt_grid": "#008a17", "ts2vec": "#e24d8b", "combo": "#9cc3f0", "drw": "#555555"}
+           "chronos_bolt_seq": "#00b894", "chronos_bolt_grid": "#008a17", "ts2vec": "#e24d8b", "seldon_short": "#c99700", "combo": "#9cc3f0", "drw": "#555555"}
     def kind(fs, em):
         if fs == "cls+meta": return "main", "classical"
         if fs == "cls+emb+meta": return "combo", "combo"
@@ -349,7 +358,8 @@ if pred is not None and others:
           ("Chronos-Bolt (seq) embedding+meta", "Chronos-Bolt", COL["chronos_bolt_seq"], 1.8),
           ("Astromer2 embedding+meta", "Astromer2", COL["astromer2"], 1.8),
           ("Astromer1ZTF embedding+meta", "Astromer1ZTF", COL["astromer1ztf"], 1.8),
-          ("TS2Vec (trained on sim. AGN) embedding+meta", "TS2Vec", COL["ts2vec"], 1.8)]
+          ("TS2Vec (trained on sim. AGN) embedding+meta", "TS2Vec", COL["ts2vec"], 1.8),
+          ("SELDON-RoPE (trained on sim. AGN) embedding+meta", "SELDON-RoPE", COL["seldon_short"], 1.8)]
     fig, ax = plt.subplots(1, 2, figsize=(14, 5.0))
     fig.subplots_adjust(wspace=0.42, top=0.84)
     fig.suptitle("Classical features (blue) beat every foundation-model embedding, at every baseline", x=0.06, ha="left",
@@ -427,6 +437,28 @@ if pred is not None and others:
                         if lossp.exists() else "")
                      + pca("ts2vec", "TS2Vec PCA (30-min model, test set). No single top PC tracks τ (|ρ| ≤ 0.18); PC1 follows the number of points (0.42).")
                      + TS2VEC_TAKEAWAY)
+    if "seldon_short" in others:
+        cmp_html += ("<h4>SELDON-RoPE: SELDON's rotary-time transformer, trained on our simulated AGN</h4>"
+                     "<p>SELDON (SkAI Institute, <code>skai-institute/seldon</code> v1.3.0, BSD-3) is a variational autoencoder built for "
+                     "supernovae. Its newest encoder is a <b>RoPE set transformer</b>: every observation attends to every other, and "
+                     "rotary position embeddings rotate each observation's query/key by an angle set by its <i>time</i>, so attention "
+                     "depends on the time separation of two observations: a natural fit for irregular sampling, with no grid. "
+                     "No pretrained SELDON weights are public, so (as for TS2Vec) we trained it ourselves on the same 10,000 pretraining "
+                     "AGN, then used <b>only the encoder</b> to embed the test set.</p>"
+                     "<ul><li><b>SELDON's code, unchanged</b> (<code>scripts/seldon_rope.py</code>): <code>RopeSetTransformer</code> "
+                     "and its preprocessing (time in years; flux → sign·log10(1+|flux/10|), SNANA zero point 27.5, error on the same "
+                     "scale). Unlike Chronos, nothing is rescaled per light curve, so the amplitude stays visible.</li>"
+                     "<li><b>Our scaffolding</b> (<code>scripts/seldon.py</code>): each night's (time, flux, error) → one linear "
+                     "layer (SELDON's 40-band filter embedding dropped: single band); a 6-number variational latent as in SELDON. "
+                     "SELDON's supernova spectrum decoder and class/energy model do not apply to one-band, one-class AGN, so training "
+                     "uses a small MLP decoder: the encoder sees a random 75% of ≤256 points and the decoder must rebuild all of "
+                     "them (Gaussian likelihood + KL). <b>The decoder is discarded</b>; it only teaches the encoder.</li>"
+                     "<li><b>Embedding</b> = transformer output mean-pooled over all points of each test light curve. "
+                     f"{ems('seldon_short'):.2f} ms per light curve on a GPU.</li>"
+                     "<li><b>Shown here: a small version</b> (128-d, 4 layers, 4 heads; 466k parameters) trained for 5 min "
+                     "(42 passes over the pretraining set; held-out loss 2.10 → −2.19). SELDON's own size is 256-d, 6 layers, "
+                     "8 heads; that run is in progress.</li></ul>"
+                     + SELDON_TAKEAWAY)
 
 # black-hole mass: with / without z, no-embedding control, DRW fit + z
 mbh_html = '<p class="todo">M_BH-with-z results not available yet.</p>'
@@ -459,9 +491,10 @@ if pred is not None and pz_path.exists():
 all_html = ""
 if pred is not None:
     ENAME = {"astromer2": "Astromer2", "astromer1ztf": "Astromer1ZTF", "chronos_bolt_seq": "Chronos-Bolt (seq)",
-             "chronos_bolt_grid": "Chronos-Bolt (grid)", "ts2vec": "TS2Vec"}
+             "chronos_bolt_grid": "Chronos-Bolt (grid)", "ts2vec": "TS2Vec",
+             "seldon_short": "SELDON-RoPE"}
     ECOL = {"classical": "#257de0", "astromer2": "#f47230", "astromer1ztf": "#6a4ce2", "chronos_bolt_seq": "#00b894",
-            "chronos_bolt_grid": "#008a17", "ts2vec": "#e24d8b", "combo": "#9cc3f0", "drw": "#555555", "control": "#b0b0b0"}
+            "chronos_bolt_grid": "#008a17", "ts2vec": "#e24d8b", "seldon_short": "#c99700", "combo": "#9cc3f0", "drw": "#555555", "control": "#b0b0b0"}
     parts = [pred.assign(emb_model="astromer2")]
     if pz_path.exists():
         parts.append(pd.read_parquet(pz_path).assign(emb_model="astromer2"))
@@ -523,7 +556,7 @@ if pred is not None:
         head = ("<tr><th rowspan=2>input</th><th rowspan=2>regressor</th>" + "".join(f"<th colspan=2>{b}</th>" for b in ORDER) +
                 "</tr><tr>" + "<th>RMSE</th><th>NMAD</th>" * len(ORDER) + "</tr>")
         body = ""
-        TYPE_ORDER = ["classical", "drw", "astromer2", "astromer1ztf", "chronos_bolt_seq", "chronos_bolt_grid", "ts2vec"]
+        TYPE_ORDER = ["classical", "drw", "astromer2", "astromer1ztf", "chronos_bolt_seq", "chronos_bolt_grid", "ts2vec", "seldon_short"]
         def tkey(g):
             k = g.kind.iloc[0]; fs = g.fs.iloc[0] if k != "drw" else ""
             base = "classical" if fs == "cls+meta" else "drw" if k == "drw" else g.em.iloc[0]
@@ -673,7 +706,7 @@ Hover a bar for its split-to-split spread.</p>
   <svg id="xp-svg" width="100%"></svg>
   <div class="xp-key"><span style="background:#257de0"></span>classical + meta <span style="background:#f47230"></span>Astromer2
   <span style="background:#6a4ce2"></span>Astromer1ZTF <span style="background:#00b894"></span>Chronos-Bolt seq
-  <span style="background:#008a17"></span>Chronos-Bolt grid <span style="background:#e24d8b"></span>TS2Vec <span style="background:#9cc3f0"></span>classical + embedding + meta
+  <span style="background:#008a17"></span>Chronos-Bolt grid <span style="background:#e24d8b"></span>TS2Vec <span style="background:#c99700"></span>SELDON-RoPE <span style="background:#9cc3f0"></span>classical + embedding + meta
   <span style="background:#555"></span>direct DRW fit &nbsp; <i style="border-top:2px dashed #999;width:18px;display:inline-block;vertical-align:middle"></i> guess the mean</div>
   <div id="xp-tip" class="xp-tip"></div>
 </div>
@@ -814,11 +847,12 @@ classical direct DRW fit? For a DRW, τ (the bend) and SF∞ (the amplitude) ful
 <div class="box"><b>Bottom line</b> (log τ_obs on held-out AGN; details in section 4)
 <ul style="margin:6px 0 0 0">
 <li><b>Embeddings carry some τ information, but less than 28 hand-made statistics.</b> Of three pretrained light-curve models and one
-model we trained ourselves on simulated AGN (TS2Vec), none beats classical features + meta; adding an embedding to the classical
+two models we trained ourselves on simulated AGN (TS2Vec; SELDON's RoPE transformer), none beats classical features + meta; adding an embedding to the classical
 features changes the error by ≤0.01 dex.</li>
 <li><b>Which foundation model matters more than what it was trained on.</b> At 10 yr (TabPFN, RMSE): general-purpose Chronos-Bolt 0.30,
 star-trained Astromer2 0.35, TS2Vec trained on our simulated AGN 0.35, quasar-trained Astromer1ZTF 0.41; classical features 0.27.
-Chronos fails on short (3 mo, 1 yr) light curves. Training TS2Vec longer lowered its loss but did not improve τ.</li>
+Chronos fails on short (3 mo, 1 yr) light curves. Training TS2Vec longer lowered its loss but did not improve τ.
+SELDON's RoPE transformer, trained 5 min on simulated AGN, ties Astromer2 as the best embedding at 3 mo–5 yr and has the best SF∞ of any embedding.</li>
 <li><b>TabPFN ≈ XGBoost ≈ Ridge on embeddings</b> (the input, not the regressor, is the bottleneck), but TabPFN needs ~3× fewer labelled AGN.</li>
 <li><b>Short baselines are hard for every method:</b> when τ_obs is longer than the light curve, regressors shrink toward the mean and the
 direct DRW fit is biased low.</li>
@@ -829,10 +863,10 @@ direct DRW fit is biased low.</li>
 <div class="flow"><div>Rubin OpSim v5.3.7<br>real visit times + depths</div><span>→</span>
 <div>LightCurveLynx + EzTaoX<br>DRW (ekq.Exp), LSST noise</div><span>→</span>
 <div>nightly average,<br>baseline cuts</div><span>→</span>
-<div>features per light curve<br>pretrained: Astromer2 · Astromer1ZTF · Chronos-Bolt<br>trained by us: TS2Vec (64-d)<br>or 28 classical features</div><span>→</span>
+<div>features per light curve<br>pretrained: Astromer2 · Astromer1ZTF · Chronos-Bolt<br>trained by us: TS2Vec (64-d) · SELDON-RoPE (128-d)<br>or 28 classical features</div><span>→</span>
 <div>TabPFN / XGBoost / Ridge<br>→ τ, SF∞, M_BH</div></div>
 <div class="flow"><div>same light curves</div><span>→</span><div>direct DRW fit (eztao, celerite GP)</div><span>→</span><div>τ, SF∞ (classical baseline)</div></div>
-<div class="flow"><div>10,000 <i>separate</i> simulated AGN<br>(same recipe, new seeds)</div><span>→</span><div>Hyrax TS2Vec<br>self-supervised, no labels</div><span>→</span><div>trained encoder → embeds the 3000 test AGN</div></div>
+<div class="flow"><div>10,000 <i>separate</i> simulated AGN<br>(same recipe, new seeds)</div><span>→</span><div>Hyrax TS2Vec (contrastive)<br>SELDON-RoPE (reconstruction; decoder discarded)<br>no labels</div><span>→</span><div>trained encoder → embeds the 3000 test AGN</div></div>
 
 <h2>2. Simulations</h2>
 <p><b>{len(params)} AGN</b> ({counts.get('DDF', 0)} in the 5 deep-drilling fields, {counts.get('WFD', 0)} at random WFD positions; DDF is
@@ -859,7 +893,7 @@ systematics. No quality cut on faint points.</li>
 </ul>
 <table><tr><th>set</th><th>used for</th><th>AGN</th><th>DDF / WFD</th><th>light curves</th><th>random seeds</th><th>simulation time</th></tr>
 <tr><td>test set (<code>data/sims/full</code>)</td><td>every regression (split 80/20 by object, 3 times), DRW fits, all embeddings</td><td>3,000</td><td>1,540 / 1,460</td><td>10,540</td><td>1000–1011</td><td>~3 min (12 parallel chunks)</td></tr>
-<tr><td>pretraining set (<code>data/sims/pretrain</code>)</td><td>training TS2Vec only, never in a regression; no shared objects</td><td>10,000</td><td>4,983 / 5,017</td><td>34,983</td><td>2000–2039</td><td>~15 min (40 parallel chunks)</td></tr>
+<tr><td>pretraining set (<code>data/sims/pretrain</code>)</td><td>training TS2Vec and SELDON-RoPE only, never in a regression; no shared objects</td><td>10,000</td><td>4,983 / 5,017</td><td>34,983</td><td>2000–2039</td><td>~15 min (40 parallel chunks)</td></tr>
 </table>
 <p style="font-size:0.9em">Both sets use the identical recipe; their parameter distributions agree to ≤ 0.02 (e.g. log τ_obs 2.22 ± 0.57 in both).
 Simulation speed ≈ 1 s per AGN (JAX recompiles the EzTaoX model per object), hence the parallel chunks.</p>
@@ -914,6 +948,8 @@ agn_fm/
 │   ├── run_pretrain_sims_and_astraclr.sbatch  10,000-AGN pretraining set (+ AstraCLR side test)
 │   ├── ts2vec.py          Hyrax TS2Vec: train on the pretraining set, embed the test set (run_ts2vec.sbatch; separate Hyrax venv)
 │   ├── plot_ts2vec_loss.py    TS2Vec loss curve
+│   ├── seldon.py          SELDON-RoPE encoder: train on the pretraining set, embed the test set with the encoder only (run_seldon.sbatch)
+│   ├── seldon_rope.py     SELDON's RopeSetTransformer + preprocessor, copied verbatim (BSD-3)
 │   ├── check_embeddings.py    PCA + correlation table
 │   ├── fit_drw.py         3. direct DRW fit per light curve        (run_drw_full.sbatch, 16 parallel)
 │   ├── regress.py         4. Ridge / XGBoost / TabPFN v2           (run_regress_parallel.sh)
@@ -921,7 +957,7 @@ agn_fm/
 │   └── check_tabpfn_key.py    verify the TabPFN key without printing it
 ├── notebooks/02_drw_fit.ipynb DRW-fit inspection
 ├── data/        (not in git) opsim/ OpSim db, sims/{{prototype,full,pretrain}}/ params + light curves
-├── models/      (not in git) trained TS2Vec weights
+├── models/      (not in git) trained TS2Vec and SELDON-RoPE encoder weights
 ├── embeddings/  (not in git) {{prototype,full}}/{{astromer2,astromer1ztf,chronos_bolt_seq,chronos_bolt_grid,classical}}.parquet
 ├── results/     figures; drw_fit.parquet, predictions_{{embedding}}{{tag}}.parquet, learning_curve_*.parquet (not in git)
 ├── logs/        (not in git) Slurm + per-baseline regression logs
@@ -944,6 +980,10 @@ sbatch scripts/run_pretrain_sims_and_astraclr.sbatch           # 10,000 pretrain
 sbatch --time=00:45:00 --export=ALL,ARGS="train --minutes 30 --tag long" scripts/run_ts2vec.sbatch   # TS2Vec, 30 min, 1 GPU
 sbatch --export=ALL,ARGS="embed --tag long --out ts2vec" scripts/run_ts2vec.sbatch
 #   then: EMB=ts2vec bash scripts/run_regress_parallel.sh "" --models tabpfn xgb --targets log_tau_obs --feats emb emb+meta
+python scripts/seldon.py train --minutes 5 --tag short --d_model 128 --layers 4 --heads 4   # SELDON-RoPE small, 1 GPU
+python scripts/seldon.py embed --tag short --out seldon_short     # encoder only -> seldon_short (+ _z)
+#   then: EMB=seldon_short bash scripts/run_regress_parallel.sh "" --models tabpfn xgb --targets log_tau_obs --feats emb emb+meta
+#         EMB=seldon_short bash scripts/run_regress_parallel.sh _sfm --models tabpfn xgb --targets log_sf_inf log_mbh --feats emb+meta
 python scripts/make_report.py</pre>
 
 <h2>6. Caveats and next steps</h2>

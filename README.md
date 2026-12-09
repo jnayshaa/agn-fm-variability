@@ -19,12 +19,15 @@ all tables, and every caveat (source: [`docs/index.html`](docs/index.html), a si
 | direct DRW likelihood fit (no training) | 0.30 |
 | Astromer2 embedding (pretrained on stars) + meta | 0.35 |
 | TS2Vec embedding (trained by us, self-supervised, on 10,000 separate simulated AGN) + meta | 0.35 |
+| SELDON RoPE-transformer embedding (small version, trained by us for 5 min on the same 10,000 AGN) + meta | 0.37 |
 | Astromer1ZTF embedding (pretrained on ZTF quasars) + meta | 0.41 |
 | guess the mean | 0.57 |
 
 - Classical features + meta beat every embedding, for τ, SF∞ and M_BH, at every baseline; adding an embedding to them
   changes the error by ≤ 0.01 dex.
 - Which foundation model is used matters more than what it was trained on (quasar pretraining was the worst).
+- SELDON's RoPE transformer (rotary time encoding), trained 5 min on simulated AGN, ties Astromer2 as the best embedding
+  at 3 mo – 5 yr and has the best SF∞ of any embedding, but is still below the classical features.
 - TabPFN is the best regressor (vs XGBoost and Ridge) and needs ~3× fewer labelled AGN.
 - At 3 months – 1 year (single band), no method recovers τ or M_BH usefully.
 
@@ -32,12 +35,12 @@ all tables, and every caveat (source: [`docs/index.html`](docs/index.html), a si
 
 ```
 Rubin OpSim v5.3.7 (r-band visits) → LightCurveLynx + EzTaoX DRW simulation, LSST noise → nightly averages, baseline cuts
-   → features per light curve (Astromer2 / Astromer1ZTF / Chronos-Bolt / TS2Vec embeddings, or 28 classical features)
+   → features per light curve (Astromer2 / Astromer1ZTF / Chronos-Bolt / TS2Vec / SELDON-RoPE embeddings, or 28 classical features)
    → TabPFN / XGBoost / Ridge  → τ, SF∞, M_BH          (compared with a direct DRW fit with eztao)
 ```
 
 Simulations: 3,000 AGN (10,540 light curves at 3 mo / 1 / 5 / 10 yr) for all tests, plus 10,000 separate AGN used only
-to train TS2Vec. Priors: log M_BH ~ U(5, 10), z ~ U(0.1, 3), SF∞ log-uniform 0.05–0.5 mag, r ~ U(19, 24);
+to train TS2Vec and SELDON-RoPE. Priors: log M_BH ~ U(5, 10), z ~ U(0.1, 3), SF∞ log-uniform 0.05–0.5 mag, r ~ U(19, 24);
 τ from the Burke+2021 τ–M relation (0.1 dex scatter) with λ^0.17 and (1+z) scaling. Details in `docs/index.html`, section 2.
 
 ## Layout
@@ -47,7 +50,7 @@ env.sh              source first: loads site.sh, the venv and caches (no secrets
 site.example.sh     template for machine-specific settings → copy to site.sh (git-ignored)
 requirements.txt    Python packages (Python 3.12)
 scripts/            simulate_agn.py, embed.py, classical_features.py, fit_drw.py, regress.py, learning_curve.py,
-                    ts2vec.py, make_report.py, checks, and the run_*.sbatch / *.sh job scripts
+                    ts2vec.py, seldon.py (+ seldon_rope.py, SELDON's code), make_report.py, checks, and the run_*.sbatch / *.sh job scripts
 notebooks/          02_drw_fit.ipynb: DRW-fit inspection
 results/full/       figures (data products are not in git)
 docs/index.html     the results page (built by scripts/make_report.py)
@@ -78,3 +81,4 @@ range). See `docs/index.html`, section 6.
 ## License
 
 MIT (see `LICENSE`). Model weights downloaded by the scripts keep their own licenses (e.g. Astromer1ZTF weights are GPL-3.0).
+`scripts/seldon_rope.py` is copied from SELDON (skai-institute/seldon v1.3.0) and stays under its BSD-3-Clause license, reproduced in that file.
